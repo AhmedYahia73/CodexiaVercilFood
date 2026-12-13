@@ -1,2 +1,2 @@
-*
+# Allow committing test/seeded public storage files for Vercel deployment
 !.gitignore
