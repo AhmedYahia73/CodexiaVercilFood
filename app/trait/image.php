@@ -2,6 +2,7 @@
 
 namespace App\trait;
 
+use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -14,10 +15,14 @@ trait image
 
     public function upload(Request $request, $fileName, $directory)
     {
-        if ($request->has($fileName)) { // if Request has an Image
-            $imagePath = $request->file($fileName)->store($directory, 'public');
+        if ($request->hasFile($fileName)) {
+            $file = $request->file($fileName);
+            $cloudinary = app(CloudinaryService::class);
+            if ($cloudinary->isConfigured()) {
+                return $cloudinary->uploadFile($file, $directory);
+            }
 
-            return $imagePath;
+            return $file->store($directory, 'public');
         }
 
         return null;
@@ -26,20 +31,18 @@ trait image
     public function uploadFile_v2($file, $directory)
     {
         if ($file) {
-            // توليد اسم جديد للملف بامتداد webp
             $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
             $newFileName = $name.'_'.time().'.webp';
 
-            // 1. إنشاء كائن الـ Manager بالإصدار الرابع (V4)
             $manager = new ImageManager(new Driver);
-
-            // 2. قراءة الصورة باستخدام كائن الـ manager المعرف
             $image = $manager->decode($file);
-
-            // 3. تحويل الصورة وتحديد الجودة
             $encodedImage = $image->encode(new WebpEncoder(quality: 80));
 
-            // 4. حفظ الصورة
+            $cloudinary = app(CloudinaryService::class);
+            if ($cloudinary->isConfigured()) {
+                return $cloudinary->uploadRaw((string) $encodedImage, $newFileName, $directory);
+            }
+
             Storage::disk('public')->put($directory.'/'.$newFileName, $encodedImage);
 
             return $directory.'/'.$newFileName;
@@ -51,19 +54,7 @@ trait image
     public function upload_image(Request $request, $fileName, $directory)
     {
         if ($request->hasFile($fileName)) {
-            $file = $request->file($fileName);
-
-            $name = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-            $newFileName = $name.'_'.time().'.webp';
-
-            // الطريقة الصحيحة للإصدار الرابع:
-            $manager = new ImageManager(new Driver);
-            $image = $manager->decode($file);
-
-            $encodedImage = $image->encode(new WebpEncoder(quality: 80));
-            Storage::disk('public')->put($directory.'/'.$newFileName, $encodedImage);
-
-            return $directory.'/'.$newFileName;
+            return $this->uploadFile_v2($request->file($fileName), $directory);
         }
 
         return null;
@@ -74,8 +65,8 @@ trait image
         if ($request->hasFile($fileName)) {
             $newImagePath = $this->upload_image($request, $fileName, $directory);
 
-            if ($newImagePath && $old_image_path && Storage::disk('public')->exists($old_image_path)) {
-                Storage::disk('public')->delete($old_image_path);
+            if ($newImagePath && $old_image_path) {
+                $this->deleteImage($old_image_path);
             }
 
             return $newImagePath;
@@ -86,10 +77,10 @@ trait image
 
     public function update_image(Request $request, $old_image_path, $fileName, $directory)
     {
-        if ($request->has($fileName)) {
-            $imagePath = $request->file($fileName)->store($directory, 'public');
-            if ($old_image_path && Storage::disk('public')->exists($old_image_path)) {
-                Storage::disk('public')->delete($old_image_path);
+        if ($request->hasFile($fileName)) {
+            $imagePath = $this->upload($request, $fileName, $directory);
+            if ($old_image_path) {
+                $this->deleteImage($old_image_path);
             }
 
             return $imagePath;
@@ -101,6 +92,11 @@ trait image
     public function uploadFile($file, $directory)
     {
         if ($file) {
+            $cloudinary = app(CloudinaryService::class);
+            if ($cloudinary->isConfigured()) {
+                return $cloudinary->uploadFile($file, $directory);
+            }
+
             return $file->store($directory, 'public');
         }
 
@@ -109,11 +105,10 @@ trait image
 
     public function upload_array_of_file(Request $request, $fileName, $directory)
     {
-        if ($request->has($fileName)) {
+        if ($request->hasFile($fileName)) {
             $uploadedPaths = [];
             foreach ($request->file($fileName) as $file) {
-                $imagePath = $file->store($directory, 'public');
-                $uploadedPaths[] = $imagePath;
+                $uploadedPaths[] = $this->uploadFile($file, $directory);
             }
 
             return $uploadedPaths;
@@ -124,7 +119,18 @@ trait image
 
     public function deleteImage($imagePath)
     {
-        if ($imagePath && ! empty($imagePath) && Storage::disk('public')->exists($imagePath)) {
+        if (! $imagePath) {
+            return;
+        }
+
+        $cloudinary = app(CloudinaryService::class);
+        if (str_contains($imagePath, 'res.cloudinary.com')) {
+            $cloudinary->deleteByUrl($imagePath);
+
+            return;
+        }
+
+        if (Storage::disk('public')->exists($imagePath)) {
             Storage::disk('public')->delete($imagePath);
         }
     }
