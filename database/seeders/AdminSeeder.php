@@ -16,8 +16,8 @@ class AdminSeeder extends Seeder
 
         $admins = [
             [
-                'name' => 'المدير العام (Super Admin)',
-                'password' => Hash::make('password'),
+                'name' => 'Super Admin',
+                'password' => Hash::make('123456789'),
                 'role_id' => $superAdminRole?->id,
             ],
             [
@@ -43,7 +43,7 @@ class AdminSeeder extends Seeder
         ];
 
         foreach ($admins as $admin) {
-            Admin::firstOrCreate(['name' => $admin['name']], $admin);
+            Admin::updateOrCreate(['name' => $admin['name']], $admin);
         }
     }
 }
