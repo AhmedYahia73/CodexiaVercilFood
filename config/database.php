@@ -60,7 +60,31 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (str_contains((string) env('DB_HOST', ''), 'tidbcloud.com') ? storage_path('certs/cacert.pem') : null),
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (static function (): ?string {
+                    if (! str_contains((string) env('DB_HOST', ''), 'tidbcloud.com')) {
+                        return null;
+                    }
+
+                    $certLocations = function_exists('openssl_get_cert_locations')
+                        ? openssl_get_cert_locations()
+                        : [];
+
+                    foreach ([
+                        base_path('storage/certs/cacert.pem'),
+                        '/etc/ssl/certs/ca-certificates.crt',
+                        '/etc/pki/tls/certs/ca-bundle.crt',
+                        '/etc/ssl/cert.pem',
+                        $certLocations['default_cert_file'] ?? null,
+                        ini_get('openssl.cafile'),
+                        ini_get('curl.cainfo'),
+                    ] as $path) {
+                        if (is_string($path) && $path !== '' && is_file($path)) {
+                            return $path;
+                        }
+                    }
+
+                    return null;
+                })(),
             ]) : [],
         ],
 
@@ -80,7 +104,31 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (str_contains((string) env('DB_HOST', ''), 'tidbcloud.com') ? storage_path('certs/cacert.pem') : null),
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA') ?: (static function (): ?string {
+                    if (! str_contains((string) env('DB_HOST', ''), 'tidbcloud.com')) {
+                        return null;
+                    }
+
+                    $certLocations = function_exists('openssl_get_cert_locations')
+                        ? openssl_get_cert_locations()
+                        : [];
+
+                    foreach ([
+                        base_path('storage/certs/cacert.pem'),
+                        '/etc/ssl/certs/ca-certificates.crt',
+                        '/etc/pki/tls/certs/ca-bundle.crt',
+                        '/etc/ssl/cert.pem',
+                        $certLocations['default_cert_file'] ?? null,
+                        ini_get('openssl.cafile'),
+                        ini_get('curl.cainfo'),
+                    ] as $path) {
+                        if (is_string($path) && $path !== '' && is_file($path)) {
+                            return $path;
+                        }
+                    }
+
+                    return null;
+                })(),
             ]) : [],
         ],
 
