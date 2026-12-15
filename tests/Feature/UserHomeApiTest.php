@@ -333,3 +333,52 @@ test('public user can search addons by search key', function () {
 
     expect($noMatchResponse->json('data'))->toHaveCount(0);
 });
+
+test('public user can get menu qr code as base64 without auth using table_order_url', function () {
+    $this->businessSetup->update([
+        'table_order_url' => 'https://menu.mazoom.online',
+    ]);
+
+    $response = $this->getJson('/api/user/menu/qr')
+        ->assertStatus(200)
+        ->assertJson([
+            'status' => true,
+            'data' => [
+                'url' => 'https://menu.mazoom.online/menu',
+            ],
+        ]);
+
+    $qrBase64 = $response->json('data.qr_base64');
+
+    expect($qrBase64)->toStartWith('data:image/svg+xml;base64,');
+
+    $decodedSvg = base64_decode(str_replace('data:image/svg+xml;base64,', '', $qrBase64), true);
+
+    expect($decodedSvg)->not->toBeFalse()
+        ->and($decodedSvg)->toContain('<svg');
+});
+
+test('public user menu qr endpoint validates size parameter', function () {
+    $this->getJson('/api/user/menu/qr?size=300')
+        ->assertStatus(200)
+        ->assertJsonPath('data.url', url('/menu'));
+
+    $this->getJson('/api/user/menu/qr?size=10')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['size']);
+});
+
+test('public user can get pdf menu link without auth', function () {
+    $this->businessSetup->update([
+        'pdf_menu' => 'business_setup/menu.pdf',
+    ]);
+
+    $this->getJson('/api/user/menu/pdf')
+        ->assertStatus(200)
+        ->assertJson([
+            'status' => true,
+            'data' => [
+                'pdf_menu' => url('storage/business_setup/menu.pdf'),
+            ],
+        ]);
+});
