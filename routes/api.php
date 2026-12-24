@@ -96,7 +96,7 @@ Route::prefix('auth')->group(function () {
 | Admin Protected CRUD Routes (role = admin)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth:admin', 'role:admin', 'permission'])->prefix('admin')->group(function () {
+Route::middleware(['auth:admin', 'role:admin', 'permission'])->prefix('admin')->name('admin.')->group(function () {
     // Select options endpoints for frontend dropdowns
     Route::get('roles/permissions', [RoleController::class, 'permissions']);
     Route::get('roles/select-options', [RoleController::class, 'selectOptions']);
@@ -255,7 +255,7 @@ Route::middleware(['auth:admin', 'role:admin', 'permission'])->prefix('admin')->
 | Branch Protected CRUD Routes (role = branch)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth:branch', 'role:branch'])->prefix('branch')->group(function () {
+Route::middleware(['auth:branch', 'role:branch'])->prefix('branch')->name('branch.')->group(function () {
     // Select options endpoints for frontend dropdowns
     Route::get('addons/lists', [BranchAddonController::class, 'lists']);
     Route::get('addons/select-options', [BranchAddonController::class, 'selectOptions']);
@@ -355,7 +355,7 @@ Route::middleware(['auth:branch', 'role:branch'])->prefix('branch')->group(funct
 | Cashier Protected Routes (role = cashier_man, cashier, admin)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth:cashier_man', 'role:cashier_man,cashier'])->prefix('cashier')->group(function () {
+Route::middleware(['auth:cashier_man', 'role:cashier_man,cashier'])->prefix('cashier')->name('cashier.')->group(function () {
     Route::get('categories/parents', [CashierHomeController::class, 'parentCategories']);
     Route::get('categories/sub', [CashierHomeController::class, 'subCategories']);
     Route::get('cashiers', [CashierHomeController::class, 'cashiers']);
@@ -394,7 +394,7 @@ Route::middleware(['auth:cashier_man', 'role:cashier_man,cashier'])->prefix('cas
 | Public Table Order Routes (No Auth)
 |--------------------------------------------------------------------------
 */
-Route::prefix('table')->group(function () {
+Route::prefix('table')->name('table.')->group(function () {
     Route::get('categories/parents', [TableHomeController::class, 'parentCategories']);
     Route::get('categories/sub', [TableHomeController::class, 'subCategories']);
     Route::get('products', [TableHomeController::class, 'products']);
@@ -406,7 +406,7 @@ Route::prefix('table')->group(function () {
     Route::apiResource('cart', TableOrderCartController::class);
 });
 
-Route::prefix('table-order')->group(function () {
+Route::prefix('table-order')->name('table-order.')->group(function () {
     Route::get('categories/parents', [TableHomeController::class, 'parentCategories']);
     Route::get('categories/sub', [TableHomeController::class, 'subCategories']);
     Route::get('products', [TableHomeController::class, 'products']);
@@ -426,7 +426,7 @@ Route::get('table/{hallTable?}', [TableHomeController::class, 'tableInfo']);
 | Public User Home Routes (No Auth)
 |--------------------------------------------------------------------------
 */
-Route::prefix('user')->group(function () {
+Route::prefix('user')->name('user.')->group(function () {
     Route::get('categories/parents', [UserHomeController::class, 'parentCategories']);
     Route::get('categories/sub', [UserHomeController::class, 'subCategories']);
     Route::get('products', [UserHomeController::class, 'products']);
@@ -459,7 +459,7 @@ Route::get('orders/{code}/qr', [UserOrderController::class, 'qr'])->name('orders
 | Kitchen Protected Routes (role = kitchen)
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth:kitchen', 'role:kitchen'])->prefix('kitchen')->group(function () {
+Route::middleware(['auth:kitchen', 'role:kitchen'])->prefix('kitchen')->name('kitchen.')->group(function () {
     Route::get('orders', [KitchenOrderController::class, 'index']);
     Route::get('orders/done', [KitchenOrderController::class, 'doneOrders']);
     Route::match(['get', 'post'], 'orders/check-new', [KitchenOrderController::class, 'checkNewOrders']);
@@ -471,7 +471,7 @@ Route::middleware(['auth:kitchen', 'role:kitchen'])->prefix('kitchen')->group(fu
 | Captain Order Protected Routes (role = captain_order)
 |--------------------------------------------------------------------------
 */
-Route::prefix('captain')->group(function () {
+Route::prefix('captain')->name('captain.')->group(function () {
     Route::post('login', [CaptainAuthController::class, 'login']);
 
     Route::middleware(['auth:captain_order', 'role:captain_order'])->group(function () {

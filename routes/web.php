@@ -2,14 +2,6 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
-Route::get('/docs', function () {
-    return redirect('/docs/api');
-});
-
-Route::get('/api/docs', function () {
-    return redirect('/docs/api');
-});
+Route::view('/', 'welcome');
+Route::redirect('/docs', '/docs/api');
+Route::redirect('/api/docs', '/docs/api');
